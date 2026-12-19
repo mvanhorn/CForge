@@ -20,6 +20,17 @@ extension UIColor {
 }
 
 struct ContentView: View {
+    @AppStorage("userHandle") private var handle: String?
+    @Environment(\.scenePhase) private var scenePhase
+    @StateObject private var notifications = RatingNotificationViewModel()
+
+    private var currentAlert: Binding<RatingNotificationViewModel.RatingAlert?> {
+        Binding(
+            get: { notifications.alerts.first },
+            set: { if $0 == nil { notifications.dismissAlert() } }
+        )
+    }
+
     var body: some View {
         
         TabView {
@@ -46,7 +57,18 @@ struct ContentView: View {
                 .accentColor(.neonBlue) 
                 .preferredColorScheme(.dark)
                 .background(Color.clear)
-                
+                .onChange(of: scenePhase, initial: true) {
+                    notifications.update(handle: handle, active: scenePhase == .active)
+                }
+                .onChange(of: handle) {
+                    notifications.update(handle: handle, active: scenePhase == .active)
+                }
+                .onDisappear {
+                    notifications.update(handle: nil, active: false)
+                }
+                .alert(item: currentAlert) { alert in
+                    Alert(title: Text("Rating updated"), message: Text(alert.message), dismissButton: .default(Text("OK")))
+                }
     }
 }
 #Preview {

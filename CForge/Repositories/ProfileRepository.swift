@@ -80,6 +80,10 @@ actor ProfileRepository {
         bindWebSocketEvents()
     }
 
+    deinit {
+        wsBindingTask?.cancel()
+    }
+
     // MARK: - Profile
 
     func getProfile(handle: String, forceRefresh: Bool = false) async throws -> CodeforcesUser {
@@ -110,6 +114,11 @@ actor ProfileRepository {
     }
 
     // MARK: - Rating History
+
+    /// Only published user.rating records can confirm a contest. The service schedules the request.
+    func fetchPublishedRatingHistory(handle: String) async throws -> [RatingChange] {
+        try await profileService.fetchRatingHistory(handle: handle)
+    }
 
     func getRatingHistory(handle: String, forceRefresh: Bool = false) async throws -> [RatingChange] {
         // 1. Serve from SwiftData immediately (offline-first)
@@ -249,6 +258,7 @@ actor ProfileRepository {
                 }
                 .store(in: &cancellables)
 
+            defer { cancellables.removeAll() }
             try? await Task.sleep(nanoseconds: .max)
         }
     }
